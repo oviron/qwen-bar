@@ -1,0 +1,15 @@
+{
+  "workspace": "~/projects",
+  "bindHost": "127.0.0.1",
+  "port": 4170,
+  "remoteUrlFile": "~/.qwen/remote-url.txt",
+  "browserApp": null,
+  "stopOnQuit": true,
+  "tunnel": {
+    "enabled": false,
+    "sshHost": "user@example.com",
+    "sshPort": 22,
+    "remoteBind": "127.0.0.1:4170",
+    "localTarget": "127.0.0.1:4170"
+  }
+}
