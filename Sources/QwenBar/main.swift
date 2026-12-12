@@ -117,53 +117,33 @@ final class QwenBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem.menu = menu
     }
 
-    private func makeQwenMenuIcon() -> NSImage {
-        let size = NSSize(width: 18, height: 18)
-        let image = NSImage(size: size, flipped: false) { _ in
-            NSColor.black.setStroke()
-            let cx: CGFloat = 9
-            let cy: CGFloat = 9
-            let r: CGFloat = 7.4
-
-            func triangle(startAngle: CGFloat) -> NSBezierPath {
-                let path = NSBezierPath()
-                for i in 0..<3 {
-                    let angle = startAngle + CGFloat(i) * (2.0 * .pi / 3.0)
-                    let pt = NSPoint(x: cx + r * cos(angle), y: cy + r * sin(angle))
-                    if i == 0 {
-                        path.move(to: pt)
-                    } else {
-                        path.line(to: pt)
-                    }
+    private func makeQwenMenuIcon() -> NSImage? {
+        if let qwenBin = findExecutable("qwen") {
+            let resolved = URL(fileURLWithPath: qwenBin).resolvingSymlinksInPath()
+            let svgURL = resolved
+                .deletingLastPathComponent()
+                .appendingPathComponent("web-shell/assets/icon.svg")
+            if var svg = try? String(contentsOf: svgURL, encoding: .utf8) {
+                svg = svg.replacingOccurrences(
+                    of: "fill=\"#[0-9A-Fa-f]{3,8}\"",
+                    with: "fill=\"#000000\"",
+                    options: .regularExpression
+                )
+                if !svg.contains("width=") {
+                    svg = svg.replacingOccurrences(of: "<svg ", with: "<svg width=\"18\" height=\"18\" ")
                 }
-                path.close()
-                path.lineWidth = 1.55
-                path.lineJoinStyle = .round
-                path.lineCapStyle = .round
-                return path
+                if let image = NSImage(data: Data(svg.utf8)) {
+                    image.size = NSSize(width: 18, height: 18)
+                    image.isTemplate = true
+                    image.accessibilityDescription = "QwenBar"
+                    log("Loaded Qwen icon from web-shell/assets/icon.svg")
+                    return image
+                }
             }
-
-            // Two interlocking triangles + inner hexagon accent matching Qwen's 6-point knot.
-            triangle(startAngle: .pi / 2).stroke()
-            triangle(startAngle: -.pi / 2).stroke()
-
-            let inner = NSBezierPath()
-            let ir: CGFloat = 2.6
-            for i in 0..<6 {
-                let angle = CGFloat(i) * (.pi / 3.0)
-                let pt = NSPoint(x: cx + ir * cos(angle), y: cy + ir * sin(angle))
-                if i == 0 { inner.move(to: pt) } else { inner.line(to: pt) }
-            }
-            inner.close()
-            inner.lineWidth = 1.1
-            inner.lineJoinStyle = .round
-            inner.stroke()
-
-            return true
         }
-        image.isTemplate = true
-        image.accessibilityDescription = "QwenBar"
-        return image
+        let fallback = NSImage(systemSymbolName: "q.circle", accessibilityDescription: "QwenBar")
+        fallback?.isTemplate = true
+        return fallback
     }
 
     private func setupMenu() {
