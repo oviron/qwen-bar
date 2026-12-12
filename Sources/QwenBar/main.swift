@@ -107,16 +107,63 @@ final class QwenBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func setupStatusItem() {
         if let button = statusItem.button {
-            let image = NSImage(systemSymbolName: "terminal", accessibilityDescription: "QwenBar")
-            image?.isTemplate = true
-            button.image = image
-            statusDot.frame = NSRect(x: button.bounds.midX + 5, y: 3, width: 6, height: 6)
+            button.image = makeQwenMenuIcon()
+            statusDot.frame = NSRect(x: button.bounds.midX + 5, y: 2, width: 5, height: 5)
             statusDot.wantsLayer = true
-            statusDot.layer?.cornerRadius = 3
+            statusDot.layer?.cornerRadius = 2.5
             statusDot.isHidden = true
             button.addSubview(statusDot)
         }
         statusItem.menu = menu
+    }
+
+    private func makeQwenMenuIcon() -> NSImage {
+        let size = NSSize(width: 18, height: 18)
+        let image = NSImage(size: size, flipped: false) { _ in
+            NSColor.black.setStroke()
+            let cx: CGFloat = 9
+            let cy: CGFloat = 9
+            let r: CGFloat = 7.4
+
+            func triangle(startAngle: CGFloat) -> NSBezierPath {
+                let path = NSBezierPath()
+                for i in 0..<3 {
+                    let angle = startAngle + CGFloat(i) * (2.0 * .pi / 3.0)
+                    let pt = NSPoint(x: cx + r * cos(angle), y: cy + r * sin(angle))
+                    if i == 0 {
+                        path.move(to: pt)
+                    } else {
+                        path.line(to: pt)
+                    }
+                }
+                path.close()
+                path.lineWidth = 1.55
+                path.lineJoinStyle = .round
+                path.lineCapStyle = .round
+                return path
+            }
+
+            // Two interlocking triangles + inner hexagon accent matching Qwen's 6-point knot.
+            triangle(startAngle: .pi / 2).stroke()
+            triangle(startAngle: -.pi / 2).stroke()
+
+            let inner = NSBezierPath()
+            let ir: CGFloat = 2.6
+            for i in 0..<6 {
+                let angle = CGFloat(i) * (.pi / 3.0)
+                let pt = NSPoint(x: cx + ir * cos(angle), y: cy + ir * sin(angle))
+                if i == 0 { inner.move(to: pt) } else { inner.line(to: pt) }
+            }
+            inner.close()
+            inner.lineWidth = 1.1
+            inner.lineJoinStyle = .round
+            inner.stroke()
+
+            return true
+        }
+        image.isTemplate = true
+        image.accessibilityDescription = "QwenBar"
+        return image
     }
 
     private func setupMenu() {
