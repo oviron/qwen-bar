@@ -120,7 +120,8 @@ final class QwenBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func makeQwenMenuIcon() -> NSImage? {
         if let qwenBin = findExecutable("qwen") {
             let resolved = URL(fileURLWithPath: qwenBin).resolvingSymlinksInPath()
-            let svgURL = resolved
+            let svgURL =
+                resolved
                 .deletingLastPathComponent()
                 .appendingPathComponent("web-shell/assets/icon.svg")
             if var svg = try? String(contentsOf: svgURL, encoding: .utf8) {
@@ -336,8 +337,9 @@ final class QwenBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func copyPhoneURL() {
         loadConfig()
         let path = QwenBarHelpers.expandTilde(config.remoteUrlFile)
-        guard let raw = try? String(contentsOfFile: path, encoding: .utf8)
-            .trimmingCharacters(in: .whitespacesAndNewlines),
+        guard
+            let raw = try? String(contentsOfFile: path, encoding: .utf8)
+                .trimmingCharacters(in: .whitespacesAndNewlines),
             !raw.isEmpty
         else {
             lastError = "нет remote-url.txt"
@@ -364,34 +366,34 @@ final class QwenBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let chunksDir = resolvedQwen.deletingLastPathComponent().appendingPathComponent("chunks").path
 
         let script = """
-        import fs from "node:fs";
-        import path from "node:path";
-        const dir = process.argv[1];
-        const files = fs.readdirSync(dir).filter((f) => f.endsWith(".js"));
-        let sessFile = null;
-        let urlFile = null;
-        for (const f of files) {
-          const content = fs.readFileSync(path.join(dir, f), "utf8");
-          if (!sessFile && content.includes("QwenSubscriptionSession")) sessFile = path.join(dir, f);
-          if (!urlFile && content.includes("getQwenSubscriptionAuthorizationUrl")) urlFile = path.join(dir, f);
-          if (sessFile && urlFile) break;
-        }
-        if (!sessFile || !urlFile) throw new Error("Qwen auth chunks not found");
-        const { QwenSubscriptionSession } = await import(sessFile);
-        const { getQwenSubscriptionAuthorizationUrl } = await import(urlFile);
-        const session = new QwenSubscriptionSession();
-        const ac = new AbortController();
-        const t = setTimeout(() => ac.abort(new Error("timeout")), 10 * 60 * 1000);
-        try {
-          await session.signIn((device) => {
-            const authUrl = getQwenSubscriptionAuthorizationUrl(device.user_code, "cli");
-            console.log("AUTH_URL=" + authUrl);
-          }, ac.signal);
-          console.log("SIGN_IN_OK");
-        } finally {
-          clearTimeout(t);
-        }
-        """
+            import fs from "node:fs";
+            import path from "node:path";
+            const dir = process.argv[1];
+            const files = fs.readdirSync(dir).filter((f) => f.endsWith(".js"));
+            let sessFile = null;
+            let urlFile = null;
+            for (const f of files) {
+              const content = fs.readFileSync(path.join(dir, f), "utf8");
+              if (!sessFile && content.includes("QwenSubscriptionSession")) sessFile = path.join(dir, f);
+              if (!urlFile && content.includes("getQwenSubscriptionAuthorizationUrl")) urlFile = path.join(dir, f);
+              if (sessFile && urlFile) break;
+            }
+            if (!sessFile || !urlFile) throw new Error("Qwen auth chunks not found");
+            const { QwenSubscriptionSession } = await import(sessFile);
+            const { getQwenSubscriptionAuthorizationUrl } = await import(urlFile);
+            const session = new QwenSubscriptionSession();
+            const ac = new AbortController();
+            const t = setTimeout(() => ac.abort(new Error("timeout")), 10 * 60 * 1000);
+            try {
+              await session.signIn((device) => {
+                const authUrl = getQwenSubscriptionAuthorizationUrl(device.user_code, "cli");
+                console.log("AUTH_URL=" + authUrl);
+              }, ac.signal);
+              console.log("SIGN_IN_OK");
+            } finally {
+              clearTimeout(t);
+            }
+            """
 
         let proc = Process()
         proc.executableURL = URL(fileURLWithPath: nodeBin)
@@ -550,7 +552,8 @@ final class QwenBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
             proc.terminationHandler = { [weak self] finished in
                 let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
-                let errText = String(data: errData, encoding: .utf8)?
+                let errText =
+                    String(data: errData, encoding: .utf8)?
                     .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 Task { @MainActor [weak self] in
                     self?.tunnelProcess = nil
@@ -614,11 +617,12 @@ final class QwenBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let proc = Process()
             proc.executableURL = URL(fileURLWithPath: executable)
             proc.arguments = args
-            proc.environment = extraEnv ?? [
-                "HOME": FileManager.default.homeDirectoryForCurrentUser.path,
-                "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
-                "LANG": "ru_RU.UTF-8",
-            ]
+            proc.environment =
+                extraEnv ?? [
+                    "HOME": FileManager.default.homeDirectoryForCurrentUser.path,
+                    "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+                    "LANG": "ru_RU.UTF-8",
+                ]
             let outPipe = Pipe()
             let errPipe = Pipe()
             proc.standardOutput = outPipe
@@ -645,7 +649,7 @@ final class QwenBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let line = "[\(stamp)] \(message)\n"
         guard let data = line.data(using: .utf8) else { return }
         if FileManager.default.fileExists(atPath: logURL.path),
-           let handle = try? FileHandle(forWritingTo: logURL)
+            let handle = try? FileHandle(forWritingTo: logURL)
         {
             _ = try? handle.seekToEnd()
             try? handle.write(contentsOf: data)

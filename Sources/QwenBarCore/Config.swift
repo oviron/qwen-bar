@@ -86,9 +86,9 @@ public enum QwenBarHelpers {
     public static func extractBearerToken(fromRemoteUrl rawUrl: String) -> String? {
         let trimmed = rawUrl.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty,
-              let components = URLComponents(string: trimmed),
-              let fragment = components.fragment,
-              !fragment.isEmpty
+            let components = URLComponents(string: trimmed),
+            let fragment = components.fragment,
+            !fragment.isEmpty
         else {
             return nil
         }
@@ -96,7 +96,7 @@ public enum QwenBarHelpers {
         var query = URLComponents()
         query.percentEncodedQuery = fragment
         guard let token = query.queryItems?.first(where: { $0.name == "token" })?.value,
-              !token.isEmpty
+            !token.isEmpty
         else {
             return nil
         }

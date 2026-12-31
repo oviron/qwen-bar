@@ -1,25 +1,26 @@
 import XCTest
+
 @testable import QwenBarCore
 
 final class ConfigTests: XCTestCase {
     func testDecodesConfigAndExpandsTilde() throws {
         let json = """
-        {
-          "workspace": "~/projects",
-          "bindHost": "127.0.0.1",
-          "port": 4170,
-          "remoteUrlFile": "~/.qwen/remote-url.txt",
-          "browserApp": "Safari",
-          "stopOnQuit": false,
-          "tunnel": {
-            "enabled": true,
-            "sshHost": "user@example.org",
-            "sshPort": 2222,
-            "remoteBind": "127.0.0.1:4170",
-            "localTarget": "127.0.0.1:4170"
-          }
-        }
-        """
+            {
+              "workspace": "~/projects",
+              "bindHost": "127.0.0.1",
+              "port": 4170,
+              "remoteUrlFile": "~/.qwen/remote-url.txt",
+              "browserApp": "Safari",
+              "stopOnQuit": false,
+              "tunnel": {
+                "enabled": true,
+                "sshHost": "user@example.org",
+                "sshPort": 2222,
+                "remoteBind": "127.0.0.1:4170",
+                "localTarget": "127.0.0.1:4170"
+              }
+            }
+            """
         let config = try JSONDecoder().decode(QwenBarConfig.self, from: Data(json.utf8))
         XCTAssertEqual(config.workspace, "~/projects")
         XCTAssertEqual(config.browserApp, "Safari")
