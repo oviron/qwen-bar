@@ -1,14 +1,18 @@
 #!/usr/bin/env bash
+# Builds QwenBar.app for this Mac. QWEN_BAR_ARCHS="arm64 x86_64" makes a universal app.
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 OUT_DIR="${QWEN_BAR_OUTPUT_DIR:-/tmp/qwen-bar-build}"
 APP_DIR="$OUT_DIR/QwenBar.app"
 
-mkdir -p "$OUT_DIR"
-swift build --package-path "$ROOT_DIR" -c release
+FLAGS=(--package-path "$ROOT_DIR" -c release)
+for arch in ${QWEN_BAR_ARCHS:-}; do FLAGS+=(--arch "$arch"); done
 
-BIN_DIR="$(swift build --package-path "$ROOT_DIR" -c release --show-bin-path)"
+mkdir -p "$OUT_DIR"
+swift build "${FLAGS[@]}"
+
+BIN_DIR="$(swift build "${FLAGS[@]}" --show-bin-path)"
 BIN_PATH="$BIN_DIR/QwenBar"
 
 rm -rf "$APP_DIR"

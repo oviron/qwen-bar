@@ -1,0 +1,82 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+
+jobs:
+  test:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: swift format lint -s -r Sources Tests Package.swift
+      - run: swift test
+
+  bundle:
+    runs-on: macos-15
+    timeout-minutes: 15
+    env:
+      QWEN_BAR_OUTPUT_DIR: ${{ github.workspace }}/dist
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build a universal app
+        run: QWEN_BAR_ARCHS="arm64 x86_64" scripts/build-app.sh
+      - name: Check the bundle
+        run: |
+          lipo dist/QwenBar.app/Contents/MacOS/QwenBar -verify_arch arm64 x86_64
+          codesign --verify --strict --deep dist/QwenBar.app
+      - name: Pack it
+        run: |
+          version=$(plutil -extract CFBundleShortVersionString raw dist/QwenBar.app/Contents/Info.plist)
+          cd dist
+          ditto -c -k --keepParent QwenBar.app "QwenBar-$version.zip"
+          shasum -a 256 "QwenBar-$version.zip" | tee SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: QwenBar
+          path: |
+            dist/*.zip
+            dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
+
+  # The packed app has to start on both processors, without qwen-code installed.
+  launch:
+    needs: bundle
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: QwenBar
+      - run: |
+          shasum -a 256 -c SHA256SUMS
+          ditto -x -k QwenBar-*.zip .
+          open QwenBar.app
+          sleep 10
+          uname -m
+          pgrep -x QwenBar
+          grep 'QwenBar started' ~/.local/log/qwen-bar.log
+          test "$(stat -f %Lp ~/.config/qwen-bar/config.json)" = 600

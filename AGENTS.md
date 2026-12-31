@@ -10,6 +10,7 @@
 ## Проверки
 
 ```sh
+swift format lint -s -r Sources Tests Package.swift
 swift test
 bash scripts/build-app.sh
 ```
