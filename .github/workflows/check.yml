@@ -43,6 +43,7 @@ jobs:
         run: |
           lipo dist/QwenBar.app/Contents/MacOS/QwenBar -verify_arch arm64 x86_64
           codesign --verify --strict --deep dist/QwenBar.app
+          plutil -lint dist/QwenBar.app/Contents/Resources/{en,ru}.lproj/Localizable.strings
       - name: Pack it
         run: |
           version=$(plutil -extract CFBundleShortVersionString raw dist/QwenBar.app/Contents/Info.plist)

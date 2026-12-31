@@ -9,17 +9,17 @@ final class QwenBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let statusDot = NSView()
     private let menu = NSMenu()
 
-    private let qwenStatusItem = NSMenuItem(title: "Qwen: проверка…", action: nil, keyEquivalent: "")
-    private let tunnelStatusItem = NSMenuItem(title: "Туннель: выключен", action: nil, keyEquivalent: "")
-    private let toggleItem = NSMenuItem(title: "Включить", action: #selector(toggleService), keyEquivalent: "")
-    private let upgradeItem = NSMenuItem(title: "Обновить Qwen", action: #selector(upgradeQwen), keyEquivalent: "")
-    private let openWebItem = NSMenuItem(title: "Открыть Web UI", action: #selector(openWebUI), keyEquivalent: "")
-    private let copyPhoneURLItem = NSMenuItem(title: "Скопировать ссылку для телефона", action: #selector(copyPhoneURL), keyEquivalent: "")
-    private let authItem = NSMenuItem(title: "Войти в Qwen (/auth)", action: #selector(signInQwen), keyEquivalent: "")
-    private let openConfigItem = NSMenuItem(title: "Открыть конфиг", action: #selector(openConfig), keyEquivalent: "")
-    private let openLogItem = NSMenuItem(title: "Открыть лог", action: #selector(openLog), keyEquivalent: "")
-    private let launchAtLoginItem = NSMenuItem(title: "Автозапуск при входе", action: #selector(toggleLaunchAtLogin), keyEquivalent: "")
-    private let quitItem = NSMenuItem(title: "Выход", action: #selector(quitApp), keyEquivalent: "q")
+    private let qwenStatusItem = NSMenuItem(title: String(localized: "Qwen: checking…"), action: nil, keyEquivalent: "")
+    private let tunnelStatusItem = NSMenuItem(title: String(localized: "Tunnel: off"), action: nil, keyEquivalent: "")
+    private let toggleItem = NSMenuItem(title: String(localized: "Start"), action: #selector(toggleService), keyEquivalent: "")
+    private let upgradeItem = NSMenuItem(title: String(localized: "Update Qwen"), action: #selector(upgradeQwen), keyEquivalent: "")
+    private let openWebItem = NSMenuItem(title: String(localized: "Open Web UI"), action: #selector(openWebUI), keyEquivalent: "")
+    private let copyPhoneURLItem = NSMenuItem(title: String(localized: "Copy Link for Phone"), action: #selector(copyPhoneURL), keyEquivalent: "")
+    private let authItem = NSMenuItem(title: String(localized: "Sign In to Qwen (/auth)"), action: #selector(signInQwen), keyEquivalent: "")
+    private let openConfigItem = NSMenuItem(title: String(localized: "Open Config"), action: #selector(openConfig), keyEquivalent: "")
+    private let openLogItem = NSMenuItem(title: String(localized: "Open Log"), action: #selector(openLog), keyEquivalent: "")
+    private let launchAtLoginItem = NSMenuItem(title: String(localized: "Launch at Login"), action: #selector(toggleLaunchAtLogin), keyEquivalent: "")
+    private let quitItem = NSMenuItem(title: String(localized: "Quit"), action: #selector(quitApp), keyEquivalent: "q")
 
     private var config = QwenBarConfig()
     private var desiredEnabled = false
@@ -101,7 +101,7 @@ final class QwenBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
             config = try QwenBarConfig.load()
         } catch {
             log("Failed to load config: \(error.localizedDescription)")
-            lastError = "Ошибка конфига"
+            lastError = String(localized: "config error")
         }
     }
 
@@ -184,30 +184,30 @@ final class QwenBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func updateUI() {
         let verSuffix = qwenVersion.map { " (\($0))" } ?? ""
         if upgrading {
-            qwenStatusItem.title = "Qwen: обновляется…\(verSuffix)"
+            qwenStatusItem.title = String(localized: "Qwen: updating…") + verSuffix
         } else if daemonRunning {
-            qwenStatusItem.title = "Qwen: работает\(verSuffix)"
+            qwenStatusItem.title = String(localized: "Qwen: running") + verSuffix
         } else if let lastError {
             qwenStatusItem.title = "Qwen: \(lastError)\(verSuffix)"
         } else {
-            qwenStatusItem.title = "Qwen: выключен\(verSuffix)"
+            qwenStatusItem.title = String(localized: "Qwen: off") + verSuffix
         }
 
         if !config.tunnel.enabled {
-            tunnelStatusItem.title = "Туннель: отключён в конфиге"
+            tunnelStatusItem.title = String(localized: "Tunnel: turned off in the config")
         } else if tunnelConnected {
-            tunnelStatusItem.title = "Туннель: подключён (\(config.tunnel.sshHost))"
+            tunnelStatusItem.title = String(localized: "Tunnel: connected (\(config.tunnel.sshHost))")
         } else if desiredEnabled {
-            tunnelStatusItem.title = "Туннель: переподключение…"
+            tunnelStatusItem.title = String(localized: "Tunnel: reconnecting…")
         } else {
-            tunnelStatusItem.title = "Туннель: выключен"
+            tunnelStatusItem.title = String(localized: "Tunnel: off")
         }
 
-        toggleItem.title = desiredEnabled ? "Выключить" : "Включить"
+        toggleItem.title = desiredEnabled ? String(localized: "Stop") : String(localized: "Start")
         toggleItem.isEnabled = !upgrading
         upgradeItem.isEnabled = !upgrading
         authItem.isEnabled = !authing
-        authItem.title = authing ? "Войти в Qwen (ждём подтверждения…)" : "Войти в Qwen (/auth)"
+        authItem.title = authing ? String(localized: "Sign In to Qwen (waiting for approval…)") : String(localized: "Sign In to Qwen (/auth)")
         openWebItem.isEnabled = daemonRunning
         launchAtLoginItem.state = FileManager.default.fileExists(atPath: launchAgentURL.path) ? .on : .off
 
@@ -240,7 +240,7 @@ final class QwenBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         updateUI()
 
         guard let qwenBin = findExecutable("qwen") else {
-            lastError = "qwen не найден"
+            lastError = String(localized: "qwen not found")
             desiredEnabled = false
             updateUI()
             return
@@ -255,7 +255,7 @@ final class QwenBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let startRes = await runCommand(qwenBin, args: QwenBarHelpers.daemonStartArguments(config: config), extraEnv: env)
         if startRes.code != 0 {
             log("qwen daemon start failed (code \(startRes.code)): \(startRes.stderr.trimmingCharacters(in: .whitespacesAndNewlines))")
-            lastError = "ошибка запуска"
+            lastError = String(localized: "failed to start")
             desiredEnabled = false
             await refreshState()
             updateUI()
@@ -292,7 +292,7 @@ final class QwenBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
             updateUI()
 
             guard let brewBin = findExecutable("brew") else {
-                lastError = "brew не найден"
+                lastError = String(localized: "brew not found")
                 upgrading = false
                 updateUI()
                 return
@@ -306,7 +306,7 @@ final class QwenBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let res = await runCommand(brewBin, args: ["upgrade", "qwen-code"])
             log("brew upgrade exit=\(res.code)")
             if res.code != 0 {
-                lastError = "ошибка обновления"
+                lastError = String(localized: "update failed")
             }
 
             qwenVersion = nil
@@ -342,7 +342,7 @@ final class QwenBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 .trimmingCharacters(in: .whitespacesAndNewlines),
             !raw.isEmpty
         else {
-            lastError = "нет remote-url.txt"
+            lastError = String(localized: "no remote-url.txt")
             updateUI()
             return
         }
@@ -353,7 +353,7 @@ final class QwenBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func signInQwen() {
         guard !authing else { return }
         guard let nodeBin = findExecutable("node"), let qwenBin = findExecutable("qwen") else {
-            lastError = "node/qwen не найден"
+            lastError = String(localized: "node or qwen not found")
             updateUI()
             return
         }
@@ -438,7 +438,7 @@ final class QwenBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     self.log("Qwen OAuth sign-in succeeded")
                 } else {
                     self.log("Qwen OAuth sign-in exited with \(p.terminationStatus)")
-                    self.lastError = "вход не завершён"
+                    self.lastError = String(localized: "sign-in not completed")
                 }
                 self.updateUI()
             }
@@ -449,7 +449,7 @@ final class QwenBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } catch {
             authProcess = nil
             authing = false
-            lastError = "ошибка /auth"
+            lastError = String(localized: "/auth failed")
             updateUI()
         }
     }
@@ -546,15 +546,13 @@ final class QwenBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
             proc.arguments = QwenBarHelpers.sshArguments(tunnel: config.tunnel)
             proc.environment = processEnvironment()
 
-            let errPipe = Pipe()
-            proc.standardError = errPipe
+            // ssh lives for weeks and may write a line for every failed connection: keep only the end.
+            let errors = OutputCollector(limit: 16_384)
+            proc.standardError = errors.pipe
             proc.standardOutput = FileHandle.nullDevice
 
             proc.terminationHandler = { [weak self] finished in
-                let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
-                let errText =
-                    String(data: errData, encoding: .utf8)?
-                    .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                let errText = errors.finish().trimmingCharacters(in: .whitespacesAndNewlines)
                 Task { @MainActor [weak self] in
                     self?.tunnelProcess = nil
                     self?.tunnelConnected = false
@@ -573,6 +571,7 @@ final class QwenBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 log("SSH tunnel started to \(config.tunnel.sshHost)")
                 updateUI()
             } catch {
+                _ = errors.finish(timeout: 0)
                 log("Failed to launch ssh: \(error.localizedDescription)")
                 continuation.resume(returning: -1)
             }
@@ -613,30 +612,13 @@ final class QwenBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func runCommand(_ executable: String, args: [String], extraEnv: [String: String]? = nil) async -> (code: Int32, stdout: String, stderr: String) {
-        await Task.detached {
-            let proc = Process()
-            proc.executableURL = URL(fileURLWithPath: executable)
-            proc.arguments = args
-            proc.environment =
-                extraEnv ?? [
-                    "HOME": FileManager.default.homeDirectoryForCurrentUser.path,
-                    "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
-                    "LANG": "ru_RU.UTF-8",
-                ]
-            let outPipe = Pipe()
-            let errPipe = Pipe()
-            proc.standardOutput = outPipe
-            proc.standardError = errPipe
-            do {
-                try proc.run()
-                proc.waitUntilExit()
-                let out = String(data: outPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-                let err = String(data: errPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-                return (proc.terminationStatus, out, err)
-            } catch {
-                return (-1, "", error.localizedDescription)
-            }
-        }.value
+        await CommandRunner.run(
+            executable, arguments: args,
+            environment: extraEnv ?? [
+                "HOME": FileManager.default.homeDirectoryForCurrentUser.path,
+                "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+                "LANG": "en_US.UTF-8",
+            ])
     }
 
     private func ensureLogDir() {
