@@ -22,11 +22,11 @@ up so that you can reach the same sessions from your phone.
 It is a small native app in Swift without external packages. It is for people who already use Qwen Code from Homebrew and
 want its web interface at hand without a terminal window.
 
-**Status:** early release, 0.1. macOS 14 or later, Apple Silicon and Intel. The menu is in Russian only; the
-[table below](#the-menu) translates it.
+**Status:** early release, 0.2. macOS 14 or later, Apple Silicon and Intel. The menu is in English or
+Russian, like your Mac.
 
 <p align="center">
-  <img src="docs/screenshots/menu.png" width="374" alt="QwenBar menu: Qwen is running, the tunnel is connected to relay.example.com">
+  <img src="docs/screenshots/menu.png" width="358" alt="QwenBar menu: Qwen is running, the tunnel is connected to relay.example.com">
   <br><sub>The menu with the daemon and the tunnel running. The host is an example.</sub>
 </p>
 
@@ -56,28 +56,28 @@ Or [build it yourself](#development), which avoids the warning.
 
 ## Quick start
 
-1. Click the icon in the menu bar and choose **Открыть конфиг** (Open config). Set `workspace` to the folder that Qwen
+1. Click the icon in the menu bar and choose **Open Config**. Set `workspace` to the folder that Qwen
    Code should work in; by default it is your home folder.
-2. Choose **Включить** (Start). The dot turns green.
-3. Choose **Открыть Web UI** (Open web UI).
+2. Choose **Start**. The dot turns green.
+3. Choose **Open Web UI**.
 
-If Qwen Code is not signed in yet, choose **Войти в Qwen (/auth)** first.
+If Qwen Code is not signed in yet, choose **Sign In to Qwen (/auth)** first.
 
 ## The menu
 
-| Item | Meaning | What it does |
-|---|---|---|
-| Qwen: … | Qwen: state and version | Whether the daemon answers on its port, or the last error |
-| Туннель: … | Tunnel: state | Whether the `ssh` process is running, and to which host |
-| Включить / Выключить | Start / Stop | Starts the daemon and the tunnel, or stops both. Start replaces a daemon that already runs on this port |
-| Обновить Qwen | Update Qwen | Stops the daemon, runs `brew upgrade qwen-code`, and starts the daemon again if it was running |
-| Открыть Web UI | Open web UI | Opens `http://<bindHost>:<port>/` with the token |
-| Скопировать ссылку для телефона | Copy the link for the phone | Copies the content of `remoteUrlFile` |
-| Войти в Qwen (/auth) | Sign in to Qwen | Opens the authorization page and copies its address. Waits up to 10 minutes |
-| Открыть конфиг | Open config | Opens `~/.config/qwen-bar/config.json` |
-| Открыть лог | Open log | Opens `~/.local/log/qwen-bar.log` |
-| Автозапуск при входе | Launch at login | Adds or removes a LaunchAgent |
-| Выход | Quit | Closes the tunnel and, with `stopOnQuit`, stops the daemon |
+| Item | What it does |
+|---|---|
+| Qwen: … | Shows whether the daemon answers on its port, and its version. While it does not, shows the last error |
+| Tunnel: … | Shows whether the `ssh` process is running, and to which host |
+| Start / Stop | Starts the daemon and the tunnel, or stops both. Start replaces a daemon that already runs on this port |
+| Update Qwen | Stops the daemon, runs `brew upgrade qwen-code`, and starts the daemon again if it was running |
+| Open Web UI | Opens `http://<bindHost>:<port>/` with the token |
+| Copy Link for Phone | Copies the content of `remoteUrlFile` |
+| Sign In to Qwen (/auth) | Opens the authorization page and copies its address. Waits up to 10 minutes |
+| Open Config | Opens `~/.config/qwen-bar/config.json` |
+| Open Log | Opens `~/.local/log/qwen-bar.log` |
+| Launch at Login | Adds or removes a LaunchAgent |
+| Quit | Closes the tunnel and, with `stopOnQuit`, stops the daemon |
 
 ## Configuration
 
@@ -98,14 +98,16 @@ you open the menu. All fields except `browserApp` are required.
 | `tunnel.remoteBind` | `127.0.0.1:4170` | Address and port on the server |
 | `tunnel.localTarget` | `127.0.0.1:4170` | Address and port of the daemon on this Mac |
 
-There is a full example in [config.example.json](config.example.json). After you change the port, the token or the tunnel,
-stop and start the daemon from the menu.
+There is a full example in [config.example.json](config.example.json). Choose **Stop** before you change the
+port, not after: QwenBar stops the daemon on the port that is in the config at that moment, and the daemon on the old port
+would keep running. Change `tunnel.localTarget` together with the port. After a change of the token or the tunnel, stop and start the daemon.
 
 ## Access from your phone
 
 You need a server with SSH and a web server with HTTPS on it. QwenBar only brings the port of the daemon to the server.
 
-1. Make a token and save the link that you will open on the phone:
+1. Choose **Stop** if the daemon is running: it does not take a new token until the next start. Then make a token
+   and save the link that you will open on the phone:
 
    ```bash
    mkdir -p ~/.qwen
@@ -114,7 +116,13 @@ You need a server with SSH and a web server with HTTPS on it. QwenBar only bring
 
 2. Set up key access to the server and connect once by hand, `ssh user@example.com`, so that its host key is known. QwenBar
    runs `ssh` in batch mode: it cannot ask for a password or a confirmation.
-3. Fill in `tunnel` in the config, set `enabled` to `true`, then stop and start the daemon.
+3. Choose **Start** while the tunnel is still off, and check that the daemon asks for the token. The answer must be `401`:
+
+   ```bash
+   curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:4170/capabilities
+   ```
+
+   Then fill in `tunnel` in the config, set `enabled` to `true`, and stop and start the daemon.
 4. Point your HTTPS site at the port. The daemon accepts only its own address in the `Host` and `Origin` headers, so the
    proxy has to replace them. For Caddy:
 
@@ -127,18 +135,20 @@ You need a server with SSH and a web server with HTTPS on it. QwenBar only bring
    }
    ```
 
-5. Choose **Скопировать ссылку для телефона** and send the link to your phone.
+5. Choose **Copy Link for Phone** and send the link to your phone.
 
 > [!WARNING]
 > Never enable the tunnel without a token. On `127.0.0.1` Qwen Code asks for no token unless one is set, and the web
 > interface can run commands on your Mac. If `remoteUrlFile` is missing or has no `#token=`, QwenBar starts the daemon
-> without one.
+> without one. With the tunnel enabled, QwenBar also connects a daemon that was already running when it opened, and does not
+> check whether that daemon asks for a token.
 
 ## Limits
 
 - QwenBar looks for `qwen`, `brew` and `node` only in `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin` and `/bin`. It does not
   see a copy installed with nvm, and updates work only for Qwen Code from Homebrew.
-- "Tunnel connected" means that `ssh` is running. It does not check the server side.
+- "Tunnel: connected" means that `ssh` is running. It does not check the server side.
+- "Qwen: running" means that something answers `200` on the configured address. QwenBar does not check that it is Qwen Code.
 - Launch at login starts QwenBar, not the daemon. A daemon that is already running is picked up, and the tunnel with it.
 - Sign-in uses internal modules of the installed Qwen Code, because there is no command for it. A new version of Qwen Code
   can break this item; `/auth` in the terminal still works.
@@ -146,10 +156,10 @@ You need a server with SSH and a web server with HTTPS on it. QwenBar only bring
 
 ## Update and uninstall
 
-QwenBar does not update itself. Quit it, download the new version and replace the app; the configuration stays. **Обновить
+QwenBar does not update itself. Quit it, download the new version and replace the app; the configuration stays. **Update
 Qwen** updates Qwen Code, not QwenBar.
 
-To remove it, turn off **Автозапуск при входе**, choose **Выход** and delete the app. Then delete what is left:
+To remove it, turn off **Launch at Login**, choose **Quit** and delete the app. Then delete what is left:
 
 ```bash
 rm -rf ~/.config/qwen-bar ~/.local/log/qwen-bar.log
@@ -161,17 +171,18 @@ Qwen Code and its `~/.qwen` folder are not touched. To cut off a phone that has 
 
 ## Troubleshooting
 
-The first line of the menu shows the last error, and **Открыть лог** has the details.
+While the daemon is not running, the first line of the menu shows the last error. While it runs, the line says so and hides
+errors, for example of copying the link. **Open Log** has the details of a failed start, sign-in and tunnel.
 
 | Message | Meaning | What to do |
 |---|---|---|
-| `Ошибка конфига` | The config cannot be read | Check the JSON. All fields except `browserApp` must be there |
-| `qwen не найден` | `qwen` was not found | `brew install qwen-code`; see [Limits](#limits) for the folders |
-| `ошибка запуска` | The daemon did not start | The log has the message of `qwen daemon start` |
-| `ошибка обновления` | `brew upgrade` failed | Run `brew upgrade qwen-code` in a terminal |
-| `нет remote-url.txt` | `remoteUrlFile` is missing or empty | Create it as in [Access from your phone](#access-from-your-phone) |
-| `вход не завершён` | Sign-in was not completed | Try again, or use `/auth` in `qwen` |
-| `Туннель: переподключение…` | The tunnel keeps dropping | Look for `ssh stderr` in the log. Usual reasons: an unknown host key, no key access, a busy port on the server |
+| `config error` | The config cannot be read | Check the JSON. All fields except `browserApp` must be there |
+| `qwen not found` | `qwen` was not found | `brew install qwen-code`; see [Limits](#limits) for the folders |
+| `failed to start` | The daemon did not start | The log has the message of `qwen daemon start` |
+| `update failed` | `brew upgrade` failed | Run `brew upgrade qwen-code` in a terminal |
+| `no remote-url.txt` | `remoteUrlFile` is missing or empty | Create it as in [Access from your phone](#access-from-your-phone) |
+| `sign-in not completed` | Sign-in was not completed | Try again, or use `/auth` in `qwen` |
+| `Tunnel: reconnecting…` | The tunnel keeps dropping | Look for `ssh stderr` in the log. Usual reasons: an unknown host key, no key access, a busy port on the server |
 
 If the phone shows `Invalid Host header` or `Request denied by CORS policy`, the proxy does not replace `Host` or `Origin`.
 
@@ -186,8 +197,8 @@ swift test
 ./scripts/build-app.sh
 ```
 
-The app is built for your Mac in `/tmp/qwen-bar-build/QwenBar.app`; `QWEN_BAR_OUTPUT_DIR` changes the folder. Releases are
-made by CI with `QWEN_BAR_ARCHS="arm64 x86_64"`, and the packed app is started on both processors before it is published.
+The app is built for your Mac in `/tmp/qwen-bar-build/QwenBar.app`; `QWEN_BAR_OUTPUT_DIR` changes the folder. The texts of the
+menu are in `Localization/`; a test checks that every language is complete. Releases are made by CI with `QWEN_BAR_ARCHS="arm64 x86_64"`, and the packed app is started on both processors before it is published.
 
 [Changelog](CHANGELOG.md) · [Contributing](https://github.com/oviron/.github/blob/main/CONTRIBUTING.md) ·
 [Security](https://github.com/oviron/.github/blob/main/SECURITY.md)
